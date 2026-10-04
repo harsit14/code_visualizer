@@ -1063,6 +1063,90 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
         ) : (
           <TopBar
             mobile={mobile}
+            persistenceAlert={
+              draftStatus === 'failed' ||
+              Boolean(library.autosave?.alert) ||
+              (historySyncEnabled && historySaveStatus === 'failed')
+            }
+            persistencePending={
+              draftStatus === 'pending' ||
+              Boolean(library.autosave?.text.match(/pending|saving/i)) ||
+              (historySyncEnabled && historySaveStatus === 'saving')
+            }
+            persistenceLabel={
+              draftStatus === 'failed' ||
+              library.autosave?.alert ||
+              (historySyncEnabled && historySaveStatus === 'failed')
+                ? 'Save needs attention'
+                : draftStatus === 'pending'
+                  ? 'Saving draft…'
+                  : (library.autosave?.text ??
+                    (historySyncEnabled && historySaveStatus === 'saving'
+                      ? 'Saving run to account…'
+                      : draftStatus === 'saved'
+                        ? 'Draft saved on this device'
+                        : draftStatus === 'cleared'
+                          ? 'Draft cleared on this device'
+                          : 'Run saved to account history'))
+            }
+            persistenceStatus={
+              draftStatus !== 'idle' ||
+              library.autosave ||
+              (historySyncEnabled && historySaveStatus !== 'idle') ? (
+                <div className="persistence-status">
+                  {!embedMode && draftStatus !== 'idle' && (
+                    <div
+                      className="save-status"
+                      role={draftStatus === 'failed' ? 'alert' : 'status'}
+                    >
+                      <span>
+                        {draftStatus === 'pending'
+                          ? 'Saving draft…'
+                          : draftStatus === 'saved'
+                            ? 'Draft saved on this device'
+                            : draftStatus === 'cleared'
+                              ? 'Draft cleared on this device'
+                              : 'Draft not saved. Storage may be full or unavailable, or code exceeds 100,000 characters.'}
+                      </span>
+                      {draftStatus === 'failed' && (
+                        <button type="button" onClick={flushDraft}>
+                          Retry draft save
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {library.autosave && (
+                    <div className="save-status" role={library.autosave.alert ? 'alert' : 'status'}>
+                      <span>{library.autosave.text}</span>
+                      {library.autosave.retry && (
+                        <button type="button" onClick={() => void library.retryAutosave()}>
+                          Retry autosave
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!embedMode && historySyncEnabled && historySaveStatus !== 'idle' && (
+                    <div
+                      className="save-status"
+                      role={historySaveStatus === 'failed' ? 'alert' : 'status'}
+                    >
+                      <span>
+                        {historySaveStatus === 'saving'
+                          ? 'Saving run to account…'
+                          : historySaveStatus === 'saved'
+                            ? 'Run saved to account history'
+                            : `History save failed: ${historyError}`}
+                      </span>
+                      {historySaveStatus === 'failed' && (
+                        <button type="button" onClick={retryHistorySave}>
+                          Retry history save
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : null
+            }
             workspaceLibrary={
               <WorkspaceLibrary library={library} sync={workspaceSync} disabled={session.isBusy} />
             }
@@ -1136,61 +1220,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
           />
         )}
 
-        {!embedMode &&
-          !presenting &&
-          (draftStatus !== 'idle' ||
-            library.autosave ||
-            (historySyncEnabled && historySaveStatus !== 'idle')) && (
-            <div className="persistence-status">
-              {!embedMode && draftStatus !== 'idle' && (
-                <div className="save-status" role={draftStatus === 'failed' ? 'alert' : 'status'}>
-                  <span>
-                    {draftStatus === 'pending'
-                      ? 'Saving draft…'
-                      : draftStatus === 'saved'
-                        ? 'Draft saved on this device'
-                        : draftStatus === 'cleared'
-                          ? 'Draft cleared on this device'
-                          : 'Draft not saved. Storage may be full or unavailable, or code exceeds 100,000 characters.'}
-                  </span>
-                  {draftStatus === 'failed' && (
-                    <button type="button" onClick={flushDraft}>
-                      Retry draft save
-                    </button>
-                  )}
-                </div>
-              )}
-              {library.autosave && (
-                <div className="save-status" role={library.autosave.alert ? 'alert' : 'status'}>
-                  <span>{library.autosave.text}</span>
-                  {library.autosave.retry && (
-                    <button type="button" onClick={() => void library.retryAutosave()}>
-                      Retry autosave
-                    </button>
-                  )}
-                </div>
-              )}
-              {!embedMode && historySyncEnabled && historySaveStatus !== 'idle' && (
-                <div
-                  className="save-status"
-                  role={historySaveStatus === 'failed' ? 'alert' : 'status'}
-                >
-                  <span>
-                    {historySaveStatus === 'saving'
-                      ? 'Saving run to account…'
-                      : historySaveStatus === 'saved'
-                        ? 'Run saved to account history'
-                        : `History save failed: ${historyError}`}
-                  </span>
-                  {historySaveStatus === 'failed' && (
-                    <button type="button" onClick={retryHistorySave}>
-                      Retry history save
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         {importError && !presenting ? (
           <div className="dashboard-onboarding" role="alert">
             <span>Import failed: {importError}</span>

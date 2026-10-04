@@ -4,15 +4,18 @@
  */
 import {
   ArrowLeft,
+  CheckCircle2,
   Code2,
   Columns3,
   Download,
   FileCode,
   FileImage,
   Link2,
+  LoaderCircle,
   Moon,
   Presentation,
   Sun,
+  TriangleAlert,
   Upload,
 } from 'lucide-react';
 import { useRef, type ReactNode, type Ref } from 'react';
@@ -36,6 +39,10 @@ type TopBarProps = {
   showAccount?: boolean;
   workspaceLibrary?: ReactNode;
   storageControls?: ReactNode;
+  persistenceStatus?: ReactNode;
+  persistenceLabel?: string;
+  persistenceAlert?: boolean;
+  persistencePending?: boolean;
   mobile?: boolean;
   exampleId: string | null;
   hasDraft: boolean;
@@ -91,6 +98,10 @@ export function TopBar({
   showAccount = true,
   workspaceLibrary,
   storageControls,
+  persistenceStatus,
+  persistenceLabel,
+  persistenceAlert = false,
+  persistencePending = false,
   mobile = false,
   exampleId,
   hasDraft,
@@ -176,6 +187,27 @@ export function TopBar({
                 </optgroup>
               ))}
             </select>
+
+            {persistenceStatus && (
+              <details
+                className={`panel-menu save-menu${persistenceAlert ? ' save-menu-alert' : persistencePending ? ' save-menu-pending' : ''}`}
+                open={persistenceAlert || undefined}
+              >
+                <summary aria-label={`Save status: ${persistenceLabel}`} title={persistenceLabel}>
+                  {persistenceAlert ? (
+                    <TriangleAlert size={14} />
+                  ) : persistencePending ? (
+                    <LoaderCircle size={14} />
+                  ) : (
+                    <CheckCircle2 size={14} />
+                  )}
+                </summary>
+                <div className="panel-menu-popover save-status-popover">
+                  <strong className="workspace-menu-heading">Save status</strong>
+                  {persistenceStatus}
+                </div>
+              </details>
+            )}
 
             <select
               aria-label="Language"

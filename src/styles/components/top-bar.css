@@ -131,6 +131,49 @@
   position: relative;
 }
 
+.top-action-context > .save-menu > summary {
+  color: var(--green);
+  justify-content: center;
+  padding-inline: 0;
+  width: 30px;
+}
+
+.top-action-context > .save-menu-alert > summary {
+  color: var(--red);
+}
+
+.top-action-context > .save-menu-pending > summary {
+  color: var(--amber);
+}
+
+.save-menu .save-status-popover {
+  left: 0;
+  right: auto;
+  gap: 8px;
+  width: min(340px, calc(100vw - 24px));
+}
+
+.save-status-popover .persistence-status {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-status-popover .save-status {
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .save-menu .save-status-popover {
+    position: fixed;
+    top: 140px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 164px);
+    overflow-y: auto;
+  }
+}
+
 .panel-menu summary {
   align-items: center;
   background: var(--bg-raised);
@@ -195,6 +238,27 @@
   .language-select {
     min-width: 96px;
     width: 96px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1100px) {
+  .brand h1 {
+    display: none;
+  }
+
+  .brand .status-pill {
+    max-width: 100px;
+  }
+
+  .example-select {
+    flex-basis: 120px;
+    min-width: 120px;
+    width: 120px;
+  }
+
+  .language-select {
+    min-width: 86px;
+    width: 86px;
   }
 }
 
