@@ -243,6 +243,29 @@ describe('useSession', () => {
     unmount();
   });
 
+  it('can run while Python loads or analyzes in the background', async () => {
+    requestMock.mockResolvedValue(scriptResult(2));
+    const { result } = renderHook(() => useSession('x = 1\n'));
+    const setStatus = setStatusHandlerMock.mock.calls.at(-1)![0];
+    act(() =>
+      setStatus({
+        phase: 'loading',
+        message: 'Loading Python runtime...',
+        interruptSupported: false,
+      }),
+    );
+    expect(result.current.status.phase).toBe('loading');
+    expect(result.current.isBusy).toBe(false);
+    await act(async () => {
+      await result.current.run();
+    });
+    expect(requestMock).toHaveBeenCalledWith(
+      expect.objectContaining({ op: 'run' }),
+      expect.anything(),
+    );
+    expect(result.current.totalSteps).toBe(2);
+  });
+
   it('discards a delayed run after switching source or importing a trace', async () => {
     let resolve!: (value: SessionResult) => void;
     requestMock.mockReturnValueOnce(
