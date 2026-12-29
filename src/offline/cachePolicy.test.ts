@@ -16,7 +16,7 @@ import {
 } from './cachePolicy';
 
 const build = { version: 'abc123', pyodideVersion: '0.29.4' };
-const ROOT = 'https://codemapper.win/';
+const ROOT = 'https://code-visualizer.harsitkupadhya.workers.dev/';
 const PAGES = 'https://harsit14.github.io/code_visualizer/';
 
 function request(

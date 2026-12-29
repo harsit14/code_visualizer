@@ -1,5 +1,10 @@
 # GitHub Pages
 
+The main site is the Cloudflare Worker at
+<https://code-visualizer.harsitkupadhya.workers.dev/>, which has accounts, history,
+sync and the AI explainer. GitHub Pages is a static backup copy; its canonical link
+and link previews point to the main site.
+
 This project is a Vite app, so GitHub Pages needs to publish the built `dist`
 directory, not the repository root.
 
