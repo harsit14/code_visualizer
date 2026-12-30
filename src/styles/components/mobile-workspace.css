@@ -154,14 +154,6 @@
   .mobile-workspace .controls-bar .speed-control {
     order: 4;
   }
-  .mobile-workspace .account-popover {
-    position: fixed;
-    top: 140px;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: calc(100dvh - 164px);
-  }
 }
 
 .save-status {
@@ -176,13 +168,6 @@
 }
 .save-status[role='alert'] {
   color: var(--red);
-}
-@media (max-width: 720px) {
-  .mobile-workspace .account-form button,
-  .mobile-workspace .account-signed-in button,
-  .mobile-workspace .account-form input {
-    min-height: 44px;
-  }
 }
 @media (max-width: 720px) {
   .mobile-workspace .workspace-popover,

@@ -34,7 +34,6 @@ describe('layoutState', () => {
       console: true,
       inputs: true,
       watch: false,
-      explainer: false,
       compare: false,
     });
     expect(Object.values(FULL_PANEL_VISIBILITY).every(Boolean)).toBe(true);
@@ -47,7 +46,6 @@ describe('layoutState', () => {
       compare: false,
       console: true,
       data: true,
-      explainer: false,
       inputs: true,
       variables: true,
       watch: false,

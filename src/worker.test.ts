@@ -2,41 +2,25 @@ import { describe, expect, it, vi } from 'vitest';
 import worker from './worker';
 
 describe('worker', () => {
-  it('blocks cross-origin account reads and writes before touching bindings', async () => {
-    const assetsFetch = vi.fn();
-    for (const path of ['/api/me', '/api/history', '/api/explain-step']) {
+  it('refuses the retired API routes instead of answering with the app shell', async () => {
+    const assetsFetch = vi.fn(async () => new Response('asset'));
+    for (const [method, path] of [
+      ['GET', '/api/me'],
+      ['POST', '/api/history'],
+      ['POST', '/api/explain-step'],
+    ]) {
       const response = await worker.fetch(
-        new Request(`https://app.example${path}`, {
-          headers: { Origin: 'https://runner.example', Cookie: 'cv_session=secret' },
-        }),
+        new Request(`https://example.com${path}`, { method, headers: { Cookie: 'cv_session=x' } }),
         { ASSETS: { fetch: assetsFetch } },
       );
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(404);
+      expect(response.headers.get('Content-Type')).toContain('application/json');
+      expect(await response.json()).toEqual({ error: expect.stringContaining('were removed') });
     }
-    expect(
-      (
-        await worker.fetch(
-          new Request('https://app.example/api/me', { headers: { 'Sec-Fetch-Site': 'same-site' } }),
-          {},
-        )
-      ).status,
-    ).toBe(403);
     expect(assetsFetch).not.toHaveBeenCalled();
   });
 
-  it('handles the explainer API before static assets', async () => {
-    const assetsFetch = vi.fn(async () => new Response('asset'));
-    const response = await worker.fetch(new Request('https://example.com/api/explain-step'), {
-      ASSETS: { fetch: assetsFetch },
-    });
-
-    expect(response.status).toBe(405);
-    expect(response.headers.get('Content-Type')).toContain('application/json');
-    expect(await response.json()).toEqual({ error: 'Method not allowed.' });
-    expect(assetsFetch).not.toHaveBeenCalled();
-  });
-
-  it('serves non-api routes from static assets', async () => {
+  it('serves everything else from static assets with security headers', async () => {
     const assetsFetch = vi.fn(async () => new Response('asset'));
     const response = await worker.fetch(new Request('https://example.com/'), {
       ASSETS: { fetch: assetsFetch },
@@ -49,32 +33,5 @@ describe('worker', () => {
     );
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(assetsFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('serves account API routes before static assets', async () => {
-    const assetsFetch = vi.fn(async () => new Response('asset'));
-    const response = await worker.fetch(new Request('https://example.com/api/me'), {
-      ASSETS: { fetch: assetsFetch },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      accountConfigured: false,
-      user: null,
-    });
-    expect(assetsFetch).not.toHaveBeenCalled();
-  });
-
-  it('serves history API routes before static assets', async () => {
-    const assetsFetch = vi.fn(async () => new Response('asset'));
-    const response = await worker.fetch(new Request('https://example.com/api/history'), {
-      ASSETS: { fetch: assetsFetch },
-    });
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      error: expect.stringContaining('Account database is not configured'),
-    });
-    expect(assetsFetch).not.toHaveBeenCalled();
   });
 });

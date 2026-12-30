@@ -28,10 +28,6 @@ for (const worker of ['pyodideWorker-', 'jsTraceWorker-'])
     throw new Error(`Missing ${worker}`);
 for (const file of files.filter((name) => name.endsWith('.js'))) {
   const text = readFileSync(join(root, 'assets', file), 'utf8');
-  for (const secretName of ['SUPABASE_SERVICE_ROLE_KEY', 'DEEPSEEK_API_KEY', 'PASSWORD_PEPPER']) {
-    if (text.includes(secretName))
-      throw new Error(`Account/server code leaked into runner bundle: ${secretName}`);
-  }
   if (text.includes('serviceWorker.register') || text.includes('codeviz:skip-waiting'))
     throw new Error(`Runner bundle ${file} registers the app service worker.`);
 }

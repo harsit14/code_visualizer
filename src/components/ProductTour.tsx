@@ -8,7 +8,6 @@ import {
   Lock,
   Play,
   Share2,
-  Sparkles,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -79,32 +78,16 @@ const sections: TourSection[] = [
         icon: GitBranch,
         title: 'Memory map',
       },
-    ],
-    image: 'data-structures.png',
-    imageAlt: 'Data panel showing arrays, pointers, heap nodes, and shared references.',
-    kicker: 'Data Views',
-    title: 'Understand what values point to',
-  },
-  {
-    body: 'Recursive calls get a persistent call tree, while the AI explainer can translate the current trace step into plain language.',
-    caption:
-      'The current frame, locals, changed variables, and full code context are used to explain the selected step.',
-    features: [
       {
         body: 'See recursive calls branch and return without losing the history of how the call tree was built.',
         icon: BookOpen,
         title: 'Recursive call tree',
       },
-      {
-        body: 'Click once to ask the hosted DeepSeek explainer what changed on the active line and why.',
-        icon: Sparkles,
-        title: 'AI step explainer',
-      },
     ],
-    image: 'ai-explainer.png',
-    imageAlt: 'Explainer panel and call tree for a recursive trace.',
-    kicker: 'Guided Learning',
-    title: 'Pair visual state with a natural-language explanation',
+    image: 'data-structures.png',
+    imageAlt: 'Data panel showing arrays, pointers, heap nodes, and shared references.',
+    kicker: 'Data Views',
+    title: 'Understand what values point to',
   },
   {
     body: 'The same trace can become a classroom link, an embedded course widget, a JSON replay, or a lightweight animated SVG.',
@@ -141,9 +124,9 @@ const audienceFeatures: TourFeature[] = [
     title: 'Classrooms',
   },
   {
-    body: 'The hosted explainer keeps provider keys server-side, so learners never paste an API key into the browser.',
+    body: 'Code runs and is saved in the learner’s own browser, with no account and nothing uploaded.',
     icon: Lock,
-    title: 'Hosted safely',
+    title: 'Private by default',
   },
 ];
 
@@ -158,8 +141,7 @@ export function ProductTour() {
           </div>
           <p>
             Code Visualizer turns short programs into replayable traces: active lines, variables,
-            call frames, data structures, output, complexity signals, and AI explanations all move
-            together.
+            call frames, data structures, output, and complexity signals all move together.
           </p>
         </header>
 

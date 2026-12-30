@@ -16,15 +16,11 @@ review. Keep this list updated as each item ships.
 - [x] Embeddable iframe widget.
 - [x] Animated GIF or SVG trace export.
 - [x] JavaScript / TypeScript tracing support.
-- [x] AI-powered step explainer using a server-side DeepSeek API key.
 - [x] Public landing page.
-- [x] Account creation and session setup.
-- [x] Daily AI explainer quota gates for anonymous visitors and free accounts.
+- [x] Run history and workspaces kept in the browser.
 
-## Deferred For Launch
+## Removed
 
-- Add email verification and password reset.
-- Re-enable the parked Stripe subscription code when pricing is ready to ship.
-- Add admin dashboard for support, usage review, and abuse review.
-- Add Turnstile to signup and login when public traffic starts.
-- Publish Terms, Privacy, and AI data-use pages before charging users.
+- AI step explainer, accounts, account history, library sync and the parked
+  subscription code, together with the Supabase database they needed. They were
+  removed in December 2026; the app now keeps everything in the browser.

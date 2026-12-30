@@ -1,14 +1,12 @@
-import { rejectUntrustedBrowserRequest } from './server/http';
+/**
+ * Serves the built app with its security headers. There is no API: the app runs
+ * entirely in the browser and keeps its data there.
+ */
 import { runnerUrl } from './runner/protocol';
-import { onRequest, onRequestOptions, onRequestPost } from '../functions/api/explain-step';
-import { handleAccountApi } from './server/accountApi';
-import type { ServerEnv } from './server/types';
+import type { AssetBinding } from './runner/worker';
 
-const JSON_HEADERS = {
-  'Cache-Control': 'no-store',
-  'Content-Type': 'application/json; charset=utf-8',
-  'X-Code-Visualizer-Function': 'worker-api',
-};
+type WorkerEnv = { ASSETS?: AssetBinding; RUNNER_URL?: string };
+
 const STATIC_SECURITY_HEADERS = {
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
@@ -20,32 +18,14 @@ const STATIC_SECURITY_HEADERS = {
 };
 
 export default {
-  async fetch(request: Request, env: ServerEnv): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (url.pathname.startsWith('/api/')) {
-      const rejected = rejectUntrustedBrowserRequest(request);
-      if (rejected) return rejected;
-    }
-    if (url.pathname === '/api/explain-step') {
-      if (request.method === 'POST') {
-        return onRequestPost({ env, request });
-      }
-      if (request.method === 'OPTIONS') {
-        return onRequestOptions();
-      }
-      return onRequest();
-    }
-
-    if (url.pathname.startsWith('/api/')) {
-      const apiResponse = await handleAccountApi(request, env);
-      if (apiResponse) {
-        return apiResponse;
-      }
-      return new Response(JSON.stringify({ error: 'API route not found.' }), {
-        headers: JSON_HEADERS,
-        status: 404,
-      });
+  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    // Browsers still running a cached older version call the retired account, sync and
+    // AI routes. Refuse them here, or the SPA fallback would answer with the app shell.
+    if (new URL(request.url).pathname.startsWith('/api/')) {
+      return Response.json(
+        { error: 'Accounts, sync and AI explanations were removed. Reload to update the app.' },
+        { headers: { 'Cache-Control': 'no-store' }, status: 404 },
+      );
     }
 
     if (!env.ASSETS) {

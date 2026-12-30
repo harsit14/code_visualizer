@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { configDefaults } from 'vitest/config';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runnerUrl } from './src/runner/protocol';
@@ -18,9 +18,6 @@ const PYODIDE_ASSETS = [
 
 const appBase =
   process.env.VITE_BASE ?? (process.env.GITHUB_PAGES === 'true' ? '/code_visualizer/' : '/');
-// GitHub Pages serves files only: no account, history or AI API.
-const staticHost =
-  process.env.VITE_STATIC_HOST ?? (process.env.GITHUB_PAGES === 'true' ? 'true' : 'false');
 
 const crossOriginIsolationHeaders = {
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -28,6 +25,23 @@ const crossOriginIsolationHeaders = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
 };
+
+/**
+ * Sends the isolation headers on every local response, as Cloudflare does. Vite's own
+ * `headers` option leaves them off 304 replies, and WebKit then refuses cached workers.
+ */
+function isolationHeaders(): Plugin {
+  const setHeaders: Connect.NextHandleFunction = (_request, response, next) => {
+    for (const [name, value] of Object.entries(crossOriginIsolationHeaders))
+      response.setHeader(name, value);
+    next();
+  };
+  return {
+    name: 'isolation-headers',
+    configureServer: (server) => void server.middlewares.use(setHeaders),
+    configurePreviewServer: (server) => void server.middlewares.use(setHeaders),
+  };
+}
 
 const pyodideDir = dirname(fileURLToPath(import.meta.resolve('pyodide')));
 
@@ -53,7 +67,6 @@ export default defineConfig(({ mode }) => {
   return {
     base: appBase,
     define: {
-      'import.meta.env.VITE_STATIC_HOST': JSON.stringify(staticHost),
       'import.meta.env.VITE_SERVICE_WORKER': JSON.stringify(String(serviceWorker)),
     },
     optimizeDeps: {
@@ -66,6 +79,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      isolationHeaders(),
       copyPyodideAssets(),
       offlineShell({
         enabled: serviceWorker,
@@ -101,11 +115,9 @@ export default defineConfig(({ mode }) => {
       },
     ],
     server: {
-      headers: crossOriginIsolationHeaders,
       port: 5173,
     },
     preview: {
-      headers: crossOriginIsolationHeaders,
       port: 4173,
     },
     build: {

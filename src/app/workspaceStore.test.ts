@@ -9,6 +9,7 @@ import {
   exportLibrary,
   importLibrary,
   listWorkspaces,
+  openDatabase,
   readAutosave,
   readWorkspace,
   saveWorkspace,
@@ -16,7 +17,7 @@ import {
   WorkspaceConflictError,
   WorkspaceMetaConflictError,
 } from './workspaceStore';
-import { listSyncRecords } from './workspaceSyncStore';
+import { listRuns } from './runHistory';
 import { workspaceContent, workspaceRevision } from './workspaceTestFixtures';
 
 beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()));
@@ -124,7 +125,7 @@ describe('schema upgrade', () => {
         text: '{not json',
       },
     ]);
-    expect(DB_VERSION).toBe(3);
+    expect(DB_VERSION).toBe(4);
     const heads = await listWorkspaces();
     expect(heads).toEqual([
       {
@@ -146,20 +147,28 @@ describe('schema upgrade', () => {
     const next = await saveWorkspace('Upgraded', workspaceContent(), heads[0]);
     expect(next.revision).toBe(2);
     expect(await readAutosave(v1.id)).toBeNull();
-    expect(await listSyncRecords()).toEqual([]);
+    expect(await listRuns()).toEqual([]);
   });
-  it('adds an empty sync store to a version 2 library without touching it', async () => {
+  it('replaces the account sync store of a version 3 library without touching workspaces', async () => {
     const saved = workspaceRevision();
+    const settings = new Map([
+      ['cv-workspace-sync', '{"account":{"id":"me","email":"me@example.com"}}'],
+      ['cv-history-sync-enabled', 'true'],
+      ['cv-theme', 'dark'],
+    ]);
+    vi.stubGlobal('localStorage', { removeItem: (key: string) => settings.delete(key) });
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('cv-workspaces-v1', 2);
+      const request = indexedDB.open('cv-workspaces-v1', 3);
       request.onupgradeneeded = () => {
         request.result.createObjectStore('heads', { keyPath: 'id' });
         request.result.createObjectStore('revisions', { keyPath: ['id', 'revision'] });
         request.result.createObjectStore('autosaves', { keyPath: 'id' });
+        request.result.createObjectStore('sync', { keyPath: 'id' });
       };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const tx = request.result.transaction(['heads', 'revisions'], 'readwrite');
+        const tx = request.result.transaction(['heads', 'revisions', 'sync'], 'readwrite');
+        tx.objectStore('sync').put({ id: saved.id, account: 'me', localOnly: false });
         tx.objectStore('heads').put({ id: saved.id, name: saved.name, revision: 1, savedAt: 5 });
         tx.objectStore('revisions').put({
           id: saved.id,
@@ -176,11 +185,16 @@ describe('schema upgrade', () => {
         };
       };
     });
-    expect(await listSyncRecords()).toEqual([]);
     expect(await listWorkspaces()).toEqual([
       expect.objectContaining({ id: saved.id, revision: 1 }),
     ]);
     expect(await readWorkspace(saved.id, 1)).toEqual(saved);
+    expect(await listRuns()).toEqual([]);
+    const db = await openDatabase();
+    expect([...db.objectStoreNames]).toEqual(['autosaves', 'heads', 'revisions', 'runs']);
+    db.close();
+    // The account email is forgotten; other settings stay.
+    expect([...settings.keys()]).toEqual(['cv-theme']);
   });
 });
 

@@ -9,7 +9,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Browser connectivity; account, history and AI actions need the network. */
+/** Browser connectivity, for the offline notice. */
 export function useOnline() {
   return useSyncExternalStore(
     subscribe,

@@ -57,15 +57,15 @@ export class WorkspaceMetaConflictError extends Error {
 const DB_NAME = 'cv-workspaces-v1';
 /**
  * Version 2 adds head metadata (tags, review, search source) and the autosave store.
- * Version 3 adds the `sync` store of per-workspace account sync state.
+ * Version 3 added a `sync` store for accounts, which the app no longer has.
+ * Version 4 replaces it with `runs`, the run history (see runHistory.ts).
  */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 const LANGUAGES: Language[] = ['python', 'javascript', 'typescript'];
 
-export type StoredHead = Partial<WorkspaceSummary> &
-  Pick<WorkspaceSummary, 'id' | 'name' | 'revision'>;
+type StoredHead = Partial<WorkspaceSummary> & Pick<WorkspaceSummary, 'id' | 'name' | 'revision'>;
 
-export function toSummary(head: StoredHead): WorkspaceSummary {
+function toSummary(head: StoredHead): WorkspaceSummary {
   return {
     id: head.id,
     name: head.name,
@@ -112,12 +112,24 @@ function upgrade(db: IDBDatabase, tx: IDBTransaction, oldVersion: number) {
       }
     };
   }
-  if (oldVersion < 3) {
-    db.createObjectStore('sync', { keyPath: 'id' });
+  if (oldVersion < 4) {
+    if (db.objectStoreNames.contains('sync')) db.deleteObjectStore('sync');
+    db.createObjectStore('runs', { keyPath: 'id' });
+    forgetAccountSettings();
   }
 }
 
-/** Shared with workspaceSyncStore, whose writes must commit with heads and revisions. */
+/** Settings left by accounts, history upload and library sync; one held the account's email. */
+function forgetAccountSettings() {
+  try {
+    for (const key of ['cv-workspace-sync', 'cv-history-sync-enabled', 'cv-account-change'])
+      localStorage.removeItem(key);
+  } catch {
+    /* local storage unavailable */
+  }
+}
+
+/** Shared with runHistory, which keeps its entries in the same database. */
 export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {

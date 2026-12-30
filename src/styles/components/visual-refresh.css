@@ -79,8 +79,7 @@
 
 .top-actions select,
 .top-actions button,
-.panel-menu summary,
-.account-menu summary {
+.panel-menu summary {
   background: color-mix(in srgb, var(--bg-inset) 78%, var(--bg-raised));
   border-color: color-mix(in srgb, var(--border) 78%, transparent);
   border-radius: 7px;
@@ -88,21 +87,18 @@
 
 .top-actions select:hover,
 .top-actions button:hover:not(:disabled),
-.panel-menu summary:hover,
-.account-menu summary:hover {
+.panel-menu summary:hover {
   background: var(--bg-inset);
   border-color: color-mix(in srgb, var(--accent) 38%, var(--border-strong));
 }
 
-.panel-menu[open] summary,
-.account-menu[open] summary {
+.panel-menu[open] summary {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.panel-menu-popover,
-.account-popover {
+.panel-menu-popover {
   background: color-mix(in srgb, var(--bg-raised) 95%, var(--bg));
   border-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
   border-radius: 9px;
@@ -166,8 +162,7 @@
 }
 
 .watch-panel,
-.callstack-panel,
-.explainer-panel {
+.callstack-panel {
   --panel-accent: var(--purple);
 }
 
@@ -272,7 +267,6 @@
 
 .data-card,
 .watch-card,
-.explainer-answer,
 .console-stdout,
 .console-stderr,
 .console-explanation,

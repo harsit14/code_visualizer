@@ -9,7 +9,6 @@ function renderTopBar(overrides: Partial<Parameters<typeof TopBar>[0]> = {}) {
       embedLabel="Copy embed"
       exampleId="two-sum"
       hasDraft={false}
-      historyRefreshToken={0}
       importLabel="Import JSON"
       importTitle="Import a trace"
       language="python"
@@ -19,7 +18,6 @@ function renderTopBar(overrides: Partial<Parameters<typeof TopBar>[0]> = {}) {
       onExportSvg={() => {}}
       onImport={() => {}}
       onLanguageChange={() => {}}
-      onOpenHistoryItem={() => {}}
       onOpenLanding={() => {}}
       onResetLayout={() => {}}
       onShare={() => {}}
@@ -57,16 +55,14 @@ describe('TopBar', () => {
     expect(html).toContain('Advanced');
     expect(html).toContain('Trace tools');
     expect(html).toContain('Shortcuts');
-    expect(html.match(/<details class="panel-menu/g)).toHaveLength(2);
+    expect(html.match(/<details class="panel-menu/g)).toHaveLength(1);
   });
 
   it('keeps compact toolbar controls named for assistive technology', () => {
     const html = renderTopBar();
 
     expect(html).toContain('aria-label="Back to landing page"');
-    expect(html).toContain('aria-label="Open saved code history"');
     expect(html).toContain('aria-label="Switch to light mode"');
-    expect(html).toContain('aria-label="Account"');
   });
 
   it('offers presentation and the standalone replay export when wired', () => {

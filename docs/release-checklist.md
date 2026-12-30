@@ -11,9 +11,9 @@ npm run ci
 ## Browser Tests
 
 Playwright specs in `e2e/` drive the production build served by `vite preview`
-(with the same COOP/COEP headers as the Worker, but no `/api`). They cover the
+(with the same COOP/COEP headers as the Worker). They cover the
 landing page, Python and JavaScript runs and stepping, LeetCode-style prelude
-names, practice cases, share links, trace export and import, nested structures,
+names, practice cases, run history, share links, trace export and import, nested structures,
 Stop, the run timeout, a failed runtime download, Compare runs, presentation
 mode, the mobile workspace and ligature-free code. CI runs them on every pull
 request in the `e2e` job, one matrix entry per browser.
