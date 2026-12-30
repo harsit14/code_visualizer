@@ -94,10 +94,9 @@ describe('service worker routing', () => {
 
   it('never handles the API, on the root or under the base path', () => {
     for (const url of [
-      `${ROOT}api/capabilities`,
-      `${ROOT}api/explain-step`,
-      'https://harsit14.github.io/api/account',
-      `${PAGES}api/history`,
+      `${ROOT}api/anything`,
+      'https://harsit14.github.io/api/anything',
+      `${PAGES}api/anything`,
     ]) {
       const scope = url.includes('github.io') ? PAGES : ROOT;
       expect(routeRequest(request(url), scope, build)).toEqual({ strategy: 'network' });

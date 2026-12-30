@@ -1,7 +1,7 @@
 /**
  * Native <details> menus stay open until their summary is clicked again.
  * This hook adds the dropdown behavior users expect, for every menu on the
- * page at once (.panel-menu and .account-menu):
+ * page at once (.panel-menu):
  *
  * - pointerdown outside an open menu closes it (opening one menu therefore
  *   also closes the others),
@@ -9,18 +9,15 @@
  * - clicking a one-shot action (.panel-menu-action, e.g. Export JSON) closes
  *   its menu, while multi-select rows like the Panels checkboxes stay open.
  *
- * Mount once per page (TopBar on the dashboard, LandingPage for its account
- * menu).
+ * Mount once per page (TopBar on the dashboard).
  */
 import { useEffect } from 'react';
 
-const OPEN_MENU_SELECTOR = 'details.panel-menu[open], details.account-menu[open]';
+const OPEN_MENU_SELECTOR = 'details.panel-menu[open]';
 
 export function useMenuDismiss() {
   useEffect(() => {
-    const openMenus = () => [
-      ...document.querySelectorAll<HTMLDetailsElement>(OPEN_MENU_SELECTOR),
-    ];
+    const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>(OPEN_MENU_SELECTOR)];
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target instanceof Node ? event.target : null;

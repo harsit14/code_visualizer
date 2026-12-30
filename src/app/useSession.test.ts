@@ -266,6 +266,33 @@ describe('useSession', () => {
     expect(result.current.totalSteps).toBe(2);
   });
 
+  it('reports finished runs, but not opened traces or runs that were replaced', async () => {
+    const onRun = vi.fn();
+    const ran = scriptResult(2);
+    requestMock.mockResolvedValueOnce(ran);
+    const { result } = renderHook(() => useSession('print(1)', { onRun }));
+    act(() => result.current.importSession('print(0)', scriptResult(3)));
+    expect(onRun).not.toHaveBeenCalled();
+    act(() => result.current.setCode('print(1)'));
+    await act(async () => {
+      await result.current.run();
+    });
+    expect(onRun.mock.calls).toEqual([[{ code: 'print(1)', language: 'python', result: ran }]]);
+
+    let resolve!: (value: SessionResult) => void;
+    requestMock.mockReturnValueOnce(new Promise<SessionResult>((r) => (resolve = r)));
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.run();
+    });
+    act(() => result.current.setCode('print(2)'));
+    await act(async () => {
+      resolve(scriptResult(1));
+      await pending;
+    });
+    expect(onRun).toHaveBeenCalledOnce();
+  });
+
   it('discards a delayed run after switching source or importing a trace', async () => {
     let resolve!: (value: SessionResult) => void;
     requestMock.mockReturnValueOnce(

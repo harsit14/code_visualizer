@@ -19,9 +19,9 @@ function Harness() {
           </label>
         </div>
       </details>
-      <details className="account-menu" data-testid="menu-b" open>
+      <details className="panel-menu" data-testid="menu-b" open>
         <summary>Menu B</summary>
-        <div>Account content</div>
+        <div>Other content</div>
       </details>
     </div>
   );

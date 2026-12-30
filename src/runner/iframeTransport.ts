@@ -17,7 +17,7 @@ export interface ExecutionTransport {
   terminate(): void;
 }
 
-/** No account/UI capabilities cross this channel. A configured runner never falls back. */
+/** No UI capabilities cross this channel. A configured runner never falls back. */
 export class IframeTransport implements ExecutionTransport {
   onmessage: ExecutionTransport['onmessage'] = null;
   onerror: ExecutionTransport['onerror'] = null;

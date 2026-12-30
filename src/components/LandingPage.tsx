@@ -13,13 +13,13 @@ import {
   Link2,
   ListChecks,
   Menu,
+  MessageSquareText,
   Moon,
   Network,
   NotebookPen,
   Play,
   Presentation,
   Share2,
-  Sparkles,
   Sun,
   Terminal,
   Users,
@@ -29,11 +29,7 @@ import {
 import { encodeShareState } from '../app/shareState';
 import { useTheme } from '../app/theme';
 import { openDashboard } from '../app/routes';
-import { useHostCapabilities } from '../app/hostCapabilities';
-import { useOnline } from '../offline/useOnline';
 import { canWarmUpWhileIdle, warmUpDashboard, warmUpOnIntent } from '../app/warmup';
-import { AccountMenu } from './AccountMenu';
-import { useMenuDismiss } from './useMenuDismiss';
 import { LandingInteractiveDemo } from './LandingInteractiveDemo';
 import { LandingStructurePreview } from './LandingStructurePreview';
 import { LogoMark } from './LogoMark';
@@ -70,9 +66,9 @@ const traceHighlights = [
     title: 'Untangle shared state',
   },
   {
-    body: 'Ask for a plain-English explanation of any confusing step in the trace.',
-    icon: Sparkles,
-    title: 'Explain the moment',
+    body: 'Each step says in plain words which line ran, what it changed, and what it printed.',
+    icon: MessageSquareText,
+    title: 'Read what just happened',
   },
   {
     body: 'Save practice cases, add generated edge cases, rerun only failures, and promote actual output into expected output.',
@@ -211,10 +207,7 @@ export function LandingPage() {
   const [activePreview, setActivePreview] = useState('Variables');
   const [activeSnippetId, setActiveSnippetId] = useState(snippetPresets[0].id);
   const { theme, toggleTheme } = useTheme();
-  const capabilities = useHostCapabilities();
-  const online = useOnline();
   const [menuOpen, setMenuOpen] = useState(false);
-  useMenuDismiss();
   const activeSnippet =
     snippetPresets.find((snippet) => snippet.id === activeSnippetId) ?? snippetPresets[0];
 
@@ -320,7 +313,6 @@ export function LandingPage() {
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
-          {capabilities.accounts && online ? <AccountMenu compact /> : null}
         </nav>
       </header>
 

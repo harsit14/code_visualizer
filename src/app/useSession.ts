@@ -53,6 +53,8 @@ type InitialSessionOptions = {
   functionName?: string;
   inputs?: string[];
   seed?: number;
+  /** Called when a started run finishes; opening a saved or imported trace is not a run. */
+  onRun?: (run: { code: string; language: Language; result: SessionResult }) => void;
 };
 
 type LoadSourceOptions = {
@@ -149,6 +151,8 @@ export function useSession(initialCode: string, initialOptions: InitialSessionOp
   const languageRef = useRef<Language>(initialOptions.language ?? 'python');
   const activeFunctionRef = useRef<FunctionInfo | null>(null);
   const inputLiteralsRef = useRef<string[] | undefined>(undefined);
+  const onRunRef = useRef(initialOptions.onRun);
+  onRunRef.current = initialOptions.onRun;
   // `undefined` means the source-keyed storage has not been synced for any key yet.
   const practiceCasesStorageKeyRef = useRef<string | null | undefined>(null);
   const skipPracticeCaseSaveRef = useRef(false);
@@ -534,6 +538,7 @@ export function useSession(initialCode: string, initialOptions: InitialSessionOp
 
         if (!isCurrent()) return;
         setResult(data);
+        onRunRef.current?.({ code, language: runLanguage, result: data });
         if (data.analysis) {
           setAnalysis(data.analysis);
         }

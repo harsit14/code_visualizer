@@ -10,7 +10,6 @@ export const panelMobileTab: Record<PanelId, MobileTab> = {
   variables: 'Inspect',
   watch: 'Inspect',
   callStack: 'Inspect',
-  explainer: 'Inspect',
   compare: 'Inspect',
 };
 const query = '(max-width: 720px)';

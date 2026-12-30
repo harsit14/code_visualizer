@@ -2,6 +2,12 @@
 
 Reviewed 23 September 2026 against local commit `0ab6603`.
 
+> **Update, 29 December 2026.** Accounts, account history, library sync, the AI
+> explainer, the parked billing code and the Supabase database were removed at the
+> owner's request. Run history now lives in the browser with the workspace library.
+> The batches and findings below are kept as a record; those about accounts, AI,
+> quotas and sync no longer describe the app.
+
 ## Recommendation
 
 Build around the app's strongest experience: understanding a short algorithm through a trustworthy, replayable trace. Fix correctness and account boundaries first, make learning and practice workflows easier to use, then add comparison and teaching tools.
@@ -31,7 +37,7 @@ workers. Source, case inputs and completed results survive Stop; unfinished work
 does not produce a passing verdict. This implements recovery prerequisites while
 runtime origin separation and managed auth remain outstanding.
 
-The [runtime and auth design](RUNTIME-AND-AUTH-MIGRATION.md) specifies the dedicated
+The [runtime and auth design](ISOLATED-RUNNER.md) specifies the dedicated
 origin/message boundary, delivered-header tests, managed identity linking without
 email-only account takeover, durable throttling, staged rollout and rollback.
 No live configuration, schema, account or deployment was changed.
@@ -62,7 +68,7 @@ cover parent/origin checks, replayed sequences, overlapping requests and disposa
   takeover, revokes old sessions and rejects legacy logins racing with linking.
 - Added shared database-backed IP/email throttling with fail-closed outages.
   Managed sessions recheck provider eligibility. See the
-  [managed-auth rollout guide](MANAGED-AUTH-ROLLOUT.md).
+  managed-auth rollout guide (since removed).
 - Added phone Code / Visualize / Inputs / Inspect tabs, compact persistent
   transport, a current-source-line summary, keyboard tab navigation and bounded
   account/workspace popovers. Desktop panel preferences are preserved.

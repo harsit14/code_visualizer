@@ -5,7 +5,6 @@ export type PanelId =
   | 'variables'
   | 'watch'
   | 'callStack'
-  | 'explainer'
   | 'console'
   | 'compare';
 export type ColumnId = 'left' | 'center' | 'right';
@@ -26,7 +25,6 @@ export const PANEL_DEFINITIONS: PanelDefinition[] = [
   { id: 'variables', label: 'Variables' },
   { id: 'watch', label: 'Watch' },
   { id: 'callStack', label: 'Call stack' },
-  { id: 'explainer', label: 'Explainer' },
   { id: 'console', label: 'Console' },
   { id: 'compare', label: 'Compare runs' },
 ];
@@ -40,7 +38,6 @@ export const DEFAULT_PANEL_VISIBILITY: PanelVisibility = {
   variables: true,
   watch: false,
   callStack: true,
-  explainer: false,
   console: true,
   // Opened by "Keep as baseline" in the console, or from the panel menu.
   compare: false,
@@ -53,7 +50,6 @@ export const LEARN_PANEL_VISIBILITY: PanelVisibility = {
   variables: true,
   watch: false,
   callStack: false,
-  explainer: false,
   console: true,
   compare: false,
 };
@@ -65,7 +61,6 @@ export const FULL_PANEL_VISIBILITY: PanelVisibility = {
   variables: true,
   watch: true,
   callStack: true,
-  explainer: true,
   console: true,
   compare: true,
 };
@@ -79,7 +74,6 @@ export const PRESENTATION_PANEL_VISIBILITY: PanelVisibility = {
   variables: true,
   watch: false,
   callStack: false,
-  explainer: false,
   console: false,
   compare: false,
 };
@@ -103,7 +97,6 @@ export const DEFAULT_PANEL_WEIGHTS: PanelWeights = {
   variables: 1.2,
   watch: 1,
   callStack: 0.9,
-  explainer: 1,
   console: 1.1,
   compare: 1,
 };

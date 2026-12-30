@@ -43,7 +43,6 @@ const DEFAULT_EMBED_PANEL_VISIBILITY: PanelVisibility = {
   variables: false,
   watch: false,
   callStack: true,
-  explainer: false,
   console: true,
   compare: false,
 };

@@ -120,6 +120,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // The app has no backend: everything it shows and saves is local.
+  expect(fetch).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
 

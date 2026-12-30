@@ -8,7 +8,6 @@ const distDir = join(root, 'dist');
 const requiredFiles = [
   'index.html',
   '_headers',
-  '_routes.json',
   'assets/pyodide/pyodide.asm.js',
   'assets/pyodide/pyodide.asm.wasm',
   'assets/pyodide/pyodide-lock.json',
@@ -40,8 +39,6 @@ for (const file of requiredFiles) {
 
 const headersPath = join(distDir, '_headers');
 const headers = existsSync(headersPath) ? readFileSync(headersPath, 'utf8') : '';
-const routesPath = join(distDir, '_routes.json');
-const routes = existsSync(routesPath) ? readFileSync(routesPath, 'utf8') : '';
 const wranglerPath = join(root, 'wrangler.jsonc');
 const wranglerConfig = existsSync(wranglerPath) ? readFileSync(wranglerPath, 'utf8') : '';
 const indexPath = join(distDir, 'index.html');
@@ -109,12 +106,10 @@ for (const file of collectTextFiles(distDir)) {
   }
 }
 
-if (!routes.includes('"/api/*"')) {
-  failures.push('dist/_routes.json does not include /api/* for the Cloudflare explainer Function');
-}
-
 if (!wranglerConfig.includes('"run_worker_first"') || !wranglerConfig.includes('"/api/*"')) {
-  failures.push('wrangler.jsonc does not run the Worker before static assets for /api/*');
+  failures.push(
+    'wrangler.jsonc does not send /api/* to the Worker, so retired API calls get the app shell',
+  );
 }
 
 if (existsSync(join(distDir, 'assets/pyodide/node_modules'))) {

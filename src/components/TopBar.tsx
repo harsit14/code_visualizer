@@ -19,11 +19,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { useRef, type ReactNode, type Ref } from 'react';
-import { AccountMenu } from './AccountMenu';
-import { HistoryMenu } from './HistoryMenu';
 import { LogoMark } from './LogoMark';
 import { useMenuDismiss } from './useMenuDismiss';
-import type { CodeHistoryItem } from '../app/historyClient';
 import { CUSTOM_CODE_ID, examples } from '../examples/examples';
 import type { Language, RuntimeStatus } from '../engine/types';
 
@@ -34,9 +31,7 @@ type PanelControl = {
 };
 
 type TopBarProps = {
-  /** Hide actions the host cannot serve (static deployments have no API). */
-  showHistory?: boolean;
-  showAccount?: boolean;
+  historyMenu?: ReactNode;
   workspaceLibrary?: ReactNode;
   storageControls?: ReactNode;
   persistenceStatus?: ReactNode;
@@ -66,14 +61,12 @@ type TopBarProps = {
   onPresent?: () => void;
   canPresent?: boolean;
   presentButtonRef?: Ref<HTMLButtonElement>;
-  onOpenHistoryItem: (item: CodeHistoryItem) => void;
   onImport: (file: File) => void;
   onResetLayout: () => void;
   onShowAllPanels: () => void;
   onUseLearnLayout: () => void;
   onTogglePanel: (id: string, visible: boolean) => void;
   panelControls: readonly PanelControl[];
-  historyRefreshToken: number;
   status: RuntimeStatus;
   onOpenLanding: () => void;
 };
@@ -94,8 +87,7 @@ const SHORTCUTS = [
 ];
 
 export function TopBar({
-  showHistory = true,
-  showAccount = true,
+  historyMenu,
   workspaceLibrary,
   storageControls,
   persistenceStatus,
@@ -123,7 +115,6 @@ export function TopBar({
   onPresent,
   canPresent = false,
   presentButtonRef,
-  onOpenHistoryItem,
   onOpenLanding,
   onImport,
   onResetLayout,
@@ -131,7 +122,6 @@ export function TopBar({
   onUseLearnLayout,
   onTogglePanel,
   panelControls,
-  historyRefreshToken,
   status,
 }: TopBarProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -253,9 +243,7 @@ export function TopBar({
                 <span className="top-action-label">Present</span>
               </button>
             ) : null}
-            {showHistory ? (
-              <HistoryMenu onOpen={onOpenHistoryItem} refreshToken={historyRefreshToken} />
-            ) : null}
+            {historyMenu}
             {workspaceLibrary}
             <details className="panel-menu workspace-menu">
               <summary aria-label="Open workspace menu" title="Layout, trace files, and shortcuts">
@@ -364,10 +352,7 @@ export function TopBar({
             </details>
           </div>
 
-          <div
-            className="top-action-group top-action-appearance"
-            aria-label="Appearance and account"
-          >
+          <div className="top-action-group top-action-appearance" aria-label="Appearance">
             <button
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={onToggleTheme}
@@ -377,7 +362,6 @@ export function TopBar({
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
               <span className="top-action-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            {showAccount ? <AccountMenu compact /> : null}
           </div>
         </div>
 

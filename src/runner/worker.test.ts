@@ -6,9 +6,9 @@ const env = (fetch = vi.fn(async () => new Response('asset'))) => ({
 });
 
 describe('credential-free runner deployment', () => {
-  it('never routes account APIs or unexpected methods into static assets', async () => {
+  it('never routes API paths or unexpected methods into static assets', async () => {
     const bindings = env();
-    for (const path of ['/api/me', '/api/history', '/api/explain-step', '/'])
+    for (const path of ['/api/anything', '/'])
       expect(
         (await runner.fetch(new Request(`https://runner.example${path}`), bindings)).status,
       ).toBe(404);

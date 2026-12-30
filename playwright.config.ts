@@ -2,8 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Browser tests against the production build served by `vite preview`, which
- * sends the same COOP/COEP headers as the Worker. There is no /api here, so the
- * app runs with the static-host capabilities.
+ * sends the same COOP/COEP headers as the Worker.
  */
 const PORT = 4178;
 const baseURL = `http://127.0.0.1:${PORT}`;

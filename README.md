@@ -55,8 +55,8 @@ or understanding how state mutates one line at a time.
 - Save named local workspace revisions with cases, notes, inputs, watches,
   breakpoints, bookmarks and replay. Tag them by pattern, mark them for review,
   search names, tags and code, and let open workspaces autosave. Export one
-  exercise or the whole library as a backup, or opt in to sync the library with
-  your account.
+  exercise or the whole library as a backup.
+- Reopen recent runs from **History**, which this browser keeps for you.
 - Keep a run as a baseline, edit the code and compare: the first divergent return
   value, variable, output line or call is named, with a jump to that step.
 - Run complexity experiments: choose which input grows, see every sampled size
@@ -69,11 +69,7 @@ or understanding how state mutates one line at a time.
 - Track pointer variables such as `i`, `left`, `right`, `lo`, `hi`, `prev`,
   `curr`, and `nxt`.
 - Inspect recursive execution with a persistent call tree.
-- Ask the hosted AI explainer to translate the current trace step into plain
-  language.
-- Save signed-in history, share runnable links, import/export trace sessions,
-  and copy iframe embeds. Signed-in users can review and sign out sessions,
-  download their data and delete their account.
+- Share runnable links, import/export trace sessions, and copy iframe embeds.
 - Export animated SVG replays for notes, lessons, and writeups.
 - Switch between polished light and dark themes.
 
@@ -83,7 +79,7 @@ Code Visualizer is not a print-debugging replacement. It is a visual surface for
 state.
 
 The dashboard keeps the editor, trace controls, current data structure, locals,
-call stack, console, and explainer close together so you can compare what the
+call stack, and console close together so you can compare what the
 code says with what the program actually did. The landing page includes a live
 demo, preset algorithms, and structure previews for variables, arrays, linked
 lists, trees, heap references, call stack frames, console output, and complexity
@@ -135,8 +131,8 @@ analyzes without executing your program.
 
 Python startup is bounded to 45 seconds. Execution uses a separate deadline;
 timeouts interrupt when possible and terminate the worker if it does not respond.
-The recovery work does not isolate untrusted code from app accounts; see the
-[runtime and authentication migration design](docs/RUNTIME-AND-AUTH-MIGRATION.md).
+Code runs in a worker on the app's own origin unless you deploy the opt-in
+[isolated runner](docs/ISOLATED-RUNNER.md).
 
 ## Trace and practice behavior
 
@@ -163,17 +159,21 @@ Overlarge share links should be replaced with a trace export. JS traces stop aft
 
 ## Privacy Model
 
-- User code execution and trace generation happen in the browser.
-- Practice cases and notebook notes are stored locally in your browser.
-- AI explanations use only the selected trace step and surrounding code context,
-  and you can preview and trim exactly what is sent.
-- Signed-in history is stored for your account so traces can be reopened later.
-  You can download it with the rest of your account data, or delete the account.
-- The offline cache holds only the app and the Python runtime; API responses and
-  your data are never cached by the service worker.
-- Workspace sync is off until you turn it on. Only explicit revisions, tags and
-  review state are uploaded; autosaves and workspaces marked local only stay on
-  the device.
+There are no accounts, no AI service and no database. Everything happens in your
+browser:
+
+- Code execution and trace generation run in the browser.
+- Drafts, practice cases, notes, layout, run history and saved workspaces are kept
+  in this browser's storage (`localStorage` and IndexedDB). Nothing is uploaded.
+- History keeps the last 50 different programs you ran, with their inputs. Turn it
+  off under **Workspace → Saving and privacy**, or use **History → Clear history**.
+- A share link holds the code in the part of the URL after `#`, which browsers do
+  not send to the server.
+- The offline cache holds only the app and the Python runtime, never your data.
+
+Browser storage belongs to one browser and one site address. Clearing site data
+deletes it, and it does not follow you to another device or address, so use
+**Library → Export library** for anything you want to keep.
 
 ## Quick Start
 
@@ -217,7 +217,7 @@ allowlist as described in the deployment guide. A configured runner fails visibl
 if unavailable; it never falls back to app-origin execution. Without this setting,
 the existing same-origin worker mode remains active. Production isolation still
 requires the staging acceptance matrix in
-[the runtime migration notes](docs/RUNTIME-AND-AUTH-MIGRATION.md).
+[the isolated runner notes](docs/ISOLATED-RUNNER.md).
 
 ## Ownership, Use, and Attribution
 
@@ -248,16 +248,11 @@ Because commercial use is restricted, this project is **source-available**, not
 open source as defined by the Open Source Initiative. The licenses do not grant
 permission to imply endorsement or ownership by anyone else.
 
-## Local reliability and account rollout
+## Phones and saving
 
 Phones use Code / Visualize / Inputs / Inspect views with a persistent transport.
 Typing saves a local draft, with visible errors and retry when browser storage
-fails. Account-history uploads are opt-in under Workspace → Saving and privacy;
-turning them on sends successful-run source and inputs to the signed-in account.
-
-Verified email-code accounts and safe legacy linking are available behind an
-explicit deployment flag. Follow [the managed-auth rollout guide](docs/MANAGED-AUTH-ROLLOUT.md)
-before changing a hosted deployment. No live accounts have been migrated.
+fails.
 
 ## Project Notes
 

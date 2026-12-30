@@ -1,6 +1,6 @@
 import { runnerHeaders } from './securityHeaders';
-import type { AssetBinding } from '../server/types';
 
+export type AssetBinding = { fetch(request: Request): Promise<Response> };
 type RunnerEnv = { ASSETS: AssetBinding; RUNNER_APP_ORIGIN: string };
 export default {
   async fetch(request: Request, env: RunnerEnv): Promise<Response> {

@@ -5,7 +5,6 @@
 import { MobileWorkspaceTabs } from '../components/MobileWorkspaceTabs';
 import { WorkspaceLibrary } from '../components/WorkspaceLibrary';
 import { useWorkspaceLibrary } from './useWorkspaceLibrary';
-import { useWorkspaceSync } from './useWorkspaceSync';
 import type { WorkspaceContent } from './workspaceFormat';
 import { mobileTabs, panelMobileTab, useMobileWorkspace } from './useMobileWorkspace';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +17,7 @@ import { DataPanel } from '../components/DataPanel';
 import { DashboardOnboardingBar } from '../components/DashboardOnboardingBar';
 import { EditorPanel } from '../components/EditorPanel';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { ExplainerPanel } from '../components/ExplainerPanel';
+import { HistoryMenu } from '../components/HistoryMenu';
 import { InputsPanel } from '../components/InputsPanel';
 import { LessonCard } from '../components/LessonCard';
 import { PresentationBar } from '../components/PresentationBar';
@@ -54,14 +53,12 @@ import {
   type PanelVisibility,
 } from './layoutState';
 import type { ImportedTrace } from './traceImport';
-import type { CodeHistoryItem } from './historyClient';
+import type { RunHistoryItem } from './runHistory';
 import { decodeShareHash } from './shareState';
 import { useTheme } from './theme';
-import { useCodeHistorySync } from './useCodeHistorySync';
-import { useHostCapabilities } from './hostCapabilities';
-import { useOnline } from '../offline/useOnline';
 import { useResizableLayout } from './useResizableLayout';
 import { useRunBaseline } from './useRunBaseline';
+import { useRunHistory } from './useRunHistory';
 import { useSession } from './useSession';
 import { useTraceNavigation } from './useTraceNavigation';
 import { useTraceTransfer } from './useTraceTransfer';
@@ -124,10 +121,6 @@ const PRESENTATION_MOBILE_TABS = mobileTabs.filter((tab) => tab !== 'Inputs');
 
 export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
   const { mobile, mobileTab, setMobileTab } = useMobileWorkspace();
-  const capabilities = useHostCapabilities();
-  // Offline, server features are hidden or explained, as on static hosts.
-  const online = useOnline();
-  const serverFeaturesOffline = !online && (capabilities.history || !capabilities.known);
   const [shared] = useState(initialShare);
   // Restore the local draft on boot unless a share link or embed supplies code.
   const [bootDraft] = useState(() => (shared || initialEmbedMode() ? null : loadStoredCodeDraft()));
@@ -170,32 +163,18 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
   // Only actual typing produces a draft; programmatic loads (examples,
   // history, imports, the restore itself) must not overwrite it.
   const userEditedRef = useRef(false);
+  const { historyEnabled, setHistoryEnabled, historySaveFailed, historyRefreshToken, recordRun } =
+    useRunHistory({ embedMode });
 
   const session = useSession(initialCode, {
     language: initialSessionLanguage,
     functionName: shared?.functionName,
     inputs: shared?.inputs,
     seed: shared?.seed,
+    onRun: (run) => recordRun(run, exampleId),
   });
   const { importSession, jumpToStep, selectedFrameIndex, setCode, setLanguage, step, steps } =
     session;
-  const {
-    clearHistoryItemId,
-    historyRefreshToken,
-    setHistoryItemId,
-    historySyncEnabled,
-    setHistorySyncEnabled,
-    historySaveStatus,
-    historyError,
-    retryHistorySave,
-  } = useCodeHistorySync({
-    code: session.code,
-    embedMode,
-    exampleId,
-    functionOverride: session.functionOverride,
-    language: session.language,
-    result: session.result,
-  });
   const {
     breakpointLines,
     cursorLine,
@@ -395,9 +374,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
     workspaceContent,
     (content) => {
       flushDraft();
-      clearHistoryItemId();
-      // Opening local replay is not a request to upload it to account history.
-      setHistorySyncEnabled(false);
       userEditedRef.current = false;
       setExampleId(null);
       setWatchedVariables(content.watches);
@@ -412,15 +388,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
     session.enableWorkspacePersistence,
     !embedMode,
   );
-  const workspaceSync = useWorkspaceSync({
-    items: library.items,
-    refresh: library.refresh,
-    activeId: library.active?.id ?? null,
-    accounts: capabilities.accounts,
-    known: capabilities.known,
-    online,
-    allowed: !embedMode,
-  });
   const {
     active: activeWorkspace,
     confirmReplace: confirmWorkspaceReplace,
@@ -439,7 +406,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
   const handleImportedTrace = useCallback(
     ({ code, language, result, step, bookmarks, checkpoints }: ImportedTrace) => {
       if (!replaceWorkspace()) return;
-      clearHistoryItemId();
       flushDraft();
       userEditedRef.current = false;
       setExampleId(null);
@@ -448,7 +414,7 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
       importSession(code, result, step, language);
       setBookmarkState({ owner: result, items: bookmarks, checkpoints });
     },
-    [clearHistoryItemId, flushDraft, importSession, resetTraceNavigation, replaceWorkspace],
+    [flushDraft, importSession, resetTraceNavigation, replaceWorkspace],
   );
   const {
     importError,
@@ -566,7 +532,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
 
   const handleCodeChange = useCallback(
     (code: string) => {
-      clearHistoryItemId();
       userEditedRef.current = true;
       queueDraft(code, session.language);
       setExampleId(null);
@@ -576,14 +541,7 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
       }
       setCode(code);
     },
-    [
-      clearHistoryItemId,
-      queueDraft,
-      resetTraceNavigation,
-      session.language,
-      session.workspaceManaged,
-      setCode,
-    ],
+    [queueDraft, resetTraceNavigation, session.language, session.workspaceManaged, setCode],
   );
 
   const handleExampleChange = useCallback(
@@ -594,7 +552,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
         if (!draft || !replaceWorkspace()) {
           return;
         }
-        clearHistoryItemId();
         flushDraft();
         userEditedRef.current = false;
         setExampleId(null);
@@ -607,7 +564,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
       if (!example || !replaceWorkspace()) {
         return;
       }
-      clearHistoryItemId();
       setExampleId(id);
       setWatchedVariables([]);
       resetTraceNavigation();
@@ -615,15 +571,7 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
       setLanguage(example.language);
       setCode(example.code);
     },
-    [
-      clearHistoryItemId,
-      flushDraft,
-      replaceWorkspace,
-      resetTraceNavigation,
-      session,
-      setCode,
-      setLanguage,
-    ],
+    [flushDraft, replaceWorkspace, resetTraceNavigation, session, setCode, setLanguage],
   );
 
   const handleLanguageChange = useCallback(
@@ -631,27 +579,17 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
       if (!replaceWorkspace()) return;
       flushDraft();
       if (userEditedRef.current) queueDraft(session.code, nextLanguage);
-      clearHistoryItemId();
       setExampleId(null);
       setWatchedVariables([]);
       resetTraceNavigation();
       setLanguage(nextLanguage);
     },
-    [
-      clearHistoryItemId,
-      flushDraft,
-      queueDraft,
-      resetTraceNavigation,
-      replaceWorkspace,
-      session.code,
-      setLanguage,
-    ],
+    [flushDraft, queueDraft, resetTraceNavigation, replaceWorkspace, session.code, setLanguage],
   );
 
   const handleOpenHistoryItem = useCallback(
-    (item: CodeHistoryItem) => {
+    (item: RunHistoryItem) => {
       if (!replaceWorkspace()) return;
-      setHistoryItemId(item.id);
       flushDraft();
       userEditedRef.current = false;
       setExampleId(item.exampleId);
@@ -664,7 +602,7 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
         seed: item.seed,
       });
     },
-    [flushDraft, replaceWorkspace, resetTraceNavigation, session, setHistoryItemId],
+    [flushDraft, replaceWorkspace, resetTraceNavigation, session],
   );
 
   const toggleWatchedVariable = useCallback((name: string) => {
@@ -878,28 +816,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
           </ErrorBoundary>,
         )
       : null,
-    visiblePanels.explainer
-      ? panelSlot(
-          'explainer',
-          <ErrorBoundary
-            className="explainer-panel"
-            resetKeys={[session.code, session.result, session.step, session.selectedFrameIndex]}
-            title="Explainer"
-          >
-            <ExplainerPanel
-              change={stepChange}
-              available={capabilities.ai || !capabilities.known}
-              offline={!online}
-              code={session.code}
-              currentStep={session.currentStep}
-              frameIndex={session.selectedFrameIndex}
-              language={session.language}
-              previousStep={previousStep}
-              result={session.result}
-            />
-          </ErrorBoundary>,
-        )
-      : null,
     visiblePanels.console
       ? panelSlot(
           'console',
@@ -1063,38 +979,24 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
         ) : (
           <TopBar
             mobile={mobile}
-            persistenceAlert={
-              draftStatus === 'failed' ||
-              Boolean(library.autosave?.alert) ||
-              (historySyncEnabled && historySaveStatus === 'failed')
-            }
+            persistenceAlert={draftStatus === 'failed' || Boolean(library.autosave?.alert)}
             persistencePending={
-              draftStatus === 'pending' ||
-              Boolean(library.autosave?.text.match(/pending|saving/i)) ||
-              (historySyncEnabled && historySaveStatus === 'saving')
+              draftStatus === 'pending' || Boolean(library.autosave?.text.match(/pending|saving/i))
             }
             persistenceLabel={
-              draftStatus === 'failed' ||
-              library.autosave?.alert ||
-              (historySyncEnabled && historySaveStatus === 'failed')
+              draftStatus === 'failed' || library.autosave?.alert
                 ? 'Save needs attention'
                 : draftStatus === 'pending'
                   ? 'Saving draft…'
                   : (library.autosave?.text ??
-                    (historySyncEnabled && historySaveStatus === 'saving'
-                      ? 'Saving run to account…'
-                      : draftStatus === 'saved'
-                        ? 'Draft saved on this device'
-                        : draftStatus === 'cleared'
-                          ? 'Draft cleared on this device'
-                          : 'Run saved to account history'))
+                    (draftStatus === 'cleared'
+                      ? 'Draft cleared on this device'
+                      : 'Draft saved on this device'))
             }
             persistenceStatus={
-              draftStatus !== 'idle' ||
-              library.autosave ||
-              (historySyncEnabled && historySaveStatus !== 'idle') ? (
+              draftStatus !== 'idle' || library.autosave ? (
                 <div className="persistence-status">
-                  {!embedMode && draftStatus !== 'idle' && (
+                  {draftStatus !== 'idle' && (
                     <div
                       className="save-status"
                       role={draftStatus === 'failed' ? 'alert' : 'status'}
@@ -1125,64 +1027,33 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
                       )}
                     </div>
                   )}
-                  {!embedMode && historySyncEnabled && historySaveStatus !== 'idle' && (
-                    <div
-                      className="save-status"
-                      role={historySaveStatus === 'failed' ? 'alert' : 'status'}
-                    >
-                      <span>
-                        {historySaveStatus === 'saving'
-                          ? 'Saving run to account…'
-                          : historySaveStatus === 'saved'
-                            ? 'Run saved to account history'
-                            : `History save failed: ${historyError}`}
-                      </span>
-                      {historySaveStatus === 'failed' && (
-                        <button type="button" onClick={retryHistorySave}>
-                          Retry history save
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
               ) : null
             }
-            workspaceLibrary={
-              <WorkspaceLibrary library={library} sync={workspaceSync} disabled={session.isBusy} />
+            workspaceLibrary={<WorkspaceLibrary library={library} disabled={session.isBusy} />}
+            historyMenu={
+              <HistoryMenu
+                enabled={historyEnabled}
+                onOpen={handleOpenHistoryItem}
+                refreshToken={historyRefreshToken}
+                saveFailed={historySaveFailed}
+              />
             }
-            showAccount={capabilities.accounts && online}
-            showHistory={capabilities.history && online}
             storageControls={
               <>
                 <strong className="workspace-menu-heading">Saving and privacy</strong>
-                {capabilities.history ? (
-                  <>
-                    <label className="panel-menu-item">
-                      <input
-                        type="checkbox"
-                        checked={historySyncEnabled}
-                        onChange={(event) => setHistorySyncEnabled(event.target.checked)}
-                      />
-                      Save runs to account history
-                    </label>
-                    <p className="account-note">
-                      {historySyncEnabled
-                        ? 'Successful runs send source code and inputs to your signed-in account. Turn off to keep future runs local.'
-                        : 'Local only. Running code does not send it to account history. AI explanations send code only when requested.'}
-                    </p>
-                  </>
-                ) : serverFeaturesOffline ? null : (
-                  <p className="account-note">
-                    This deployment has no accounts or AI service. Code, cases and workspaces stay
-                    in this browser.
-                  </p>
-                )}
-                {serverFeaturesOffline ? (
-                  <p className="account-note">
-                    You are offline. Account history, sign-in and AI explanations return when you
-                    reconnect; code, cases and workspaces stay in this browser.
-                  </p>
-                ) : null}
+                <label className="panel-menu-item">
+                  <input
+                    type="checkbox"
+                    checked={historyEnabled}
+                    onChange={(event) => setHistoryEnabled(event.target.checked)}
+                  />
+                  Save runs to History
+                </label>
+                <p className="menu-note">
+                  Your code, runs and workspaces stay in this browser and are never uploaded.
+                  Clearing browser data deletes them; Library → Export library makes a backup.
+                </p>
               </>
             }
             canExport={Boolean(session.result?.run)}
@@ -1201,7 +1072,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
             onPresent={togglePresentation}
             canPresent={canPresent}
             presentButtonRef={presentButtonRef}
-            onOpenHistoryItem={handleOpenHistoryItem}
             onLanguageChange={handleLanguageChange}
             onOpenLanding={() => {
               if (!activeWorkspace || confirmWorkspaceReplace()) onOpenLanding();
@@ -1212,7 +1082,6 @@ export function DashboardApp({ onOpenLanding }: DashboardAppProps) {
             onUseLearnLayout={useLearnLayout}
             onTogglePanel={togglePanelVisibility}
             onToggleTheme={toggleTheme}
-            historyRefreshToken={historyRefreshToken}
             panelControls={panelControls}
             shareLabel={shareLabel}
             status={session.status}
