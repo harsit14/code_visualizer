@@ -37,6 +37,22 @@ test('Stop ends a runaway run and the next run succeeds', async ({ page }) => {
   await expectValidRunSucceeds(page);
 });
 
+test('Run keeps working while Python restarts to analyze an edit', async ({ page }) => {
+  await openDashboard(page, { code: RUNAWAY });
+  await waitForPythonReady(page);
+  await runButton(page).click();
+  await playbackControls(page).getByRole('button', { name: 'Stop' }).click();
+  await expect(statusPill(page)).toHaveText(/^Stopped\./);
+
+  await replaceCode(page, VALID);
+  // Editing restarts Python in the background; Run must not have become Stop.
+  await expect(statusPill(page)).not.toHaveText(/^Stopped\./);
+  await expect(runButton(page)).toBeVisible();
+  await runCode(page);
+  await goToStep(page, 'final');
+  await expect(consolePanel(page).locator('.console-stdout')).toHaveText('10');
+});
+
 test('the run timeout ends a runaway run and the next run succeeds', async ({ page }) => {
   // The run timeout is 15 seconds, followed by a restart of the runtime.
   test.slow();
@@ -57,6 +73,18 @@ test.describe('runtime download', () => {
   // The offline service worker claims the page once active, and routes do not
   // see requests it answers, so it could serve Pyodide past the block.
   test.use({ serviceWorkers: 'block' });
+
+  test('a click on Run before Python has loaded runs once it is ready', async ({ page }) => {
+    await page.context().route('**/pyodide.asm.wasm', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await openDashboard(page, { code: VALID });
+    await expect(statusPill(page)).toHaveText('Loading Python runtime...');
+    await runCode(page);
+    await goToStep(page, 'final');
+    await expect(consolePanel(page).locator('.console-stdout')).toHaveText('10');
+  });
 
   test('a failed runtime download shows the error and recovers on Retry', async ({ page }) => {
     const pyodideAssets = '**/assets/pyodide/**';

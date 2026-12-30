@@ -187,14 +187,9 @@ export function useSession(initialCode: string, initialOptions: InitialSessionOp
     }
   }, [getClient, language]);
 
-  const isBusy =
-    status.phase === 'loading' ||
-    status.phase === 'running' ||
-    status.phase === 'interrupting' ||
-    status.phase === 'restarting' ||
-    testCasesBusy ||
-    operationBusy ||
-    complexityBusy;
+  // Only work the learner started. Loading Python or analyzing an edit in the
+  // background must not turn Run into Stop, or a click meant to run cancels it.
+  const isBusy = testCasesBusy || operationBusy || complexityBusy;
 
   const steps = result?.run?.steps ?? [];
   const totalSteps = steps.length;

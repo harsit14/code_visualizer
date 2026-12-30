@@ -83,6 +83,53 @@ describe('Python runtime recovery', () => {
     expect(latest().terminate).toHaveBeenCalledOnce();
   });
 
+  it('runs after the background analysis of an edit instead of overlapping it', async () => {
+    const client = new RuntimeClient();
+    const analysis = client.request({ op: 'analyze', source: 'x = 1' });
+    const run = client.request({ op: 'run', source: 'x = 1' });
+    const requests = () =>
+      latest()
+        .postMessage.mock.calls.map(([m]) => m)
+        .filter((m) => m.type === 'request');
+    const respond = (index: number, data: Record<string, unknown>) =>
+      latest().emit({
+        type: 'response',
+        requestId: requests()[index].requestId,
+        data,
+        durationMs: 1,
+      });
+    expect(requests().map((m) => m.request.op)).toEqual(['analyze']);
+    // Only one action can wait, and further analysis never queues.
+    await expect(client.request({ op: 'run', source: 'y' })).rejects.toThrow('already busy');
+    await expect(client.request({ op: 'analyze', source: 'y' })).rejects.toThrow('already busy');
+
+    latest().ready();
+    respond(0, { analysis: 'done' });
+    await expect(analysis).resolves.toEqual({ analysis: 'done' });
+    expect(requests().map((m) => m.request.op)).toEqual(['analyze', 'run']);
+    respond(1, { status: 'ok' });
+    await expect(run).resolves.toEqual({ status: 'ok' });
+    client.dispose();
+  });
+
+  it('settles a waiting run when it is stopped or the runtime fails to load', async () => {
+    const client = new RuntimeClient({ startupTimeoutMs: 100 });
+    const start = () => [
+      client.request({ op: 'analyze', source: 'x' }),
+      client.request({ op: 'run', source: 'x' }),
+    ];
+    const stopped = Promise.allSettled(start());
+    client.cancel();
+    for (const outcome of await stopped) {
+      expect(outcome).toMatchObject({ reason: expect.any(ExecutionCancelledError) });
+    }
+    const failed = Promise.allSettled(start());
+    vi.advanceTimersByTime(100);
+    for (const outcome of await failed) {
+      expect(outcome).toMatchObject({ reason: expect.any(RuntimeStartupError) });
+    }
+  });
+
   it('cancels immediately, rejects disposal, and ignores stale worker messages', async () => {
     const statuses: RuntimeStatus[] = [];
     const client = new RuntimeClient({ onStatus: (s) => statuses.push(s) });

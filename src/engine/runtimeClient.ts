@@ -7,14 +7,20 @@ import {
 import type { EngineRequest, RuntimeStatus, WorkerInbound, WorkerOutbound } from './types';
 
 export type InterruptMode = 'shared-array-buffer' | 'worker-terminate' | 'none';
+type RequestOptions = { timeoutMs?: number };
 type PendingRequest = {
   requestId: string;
+  op: EngineRequest['op'];
   resolve: (data: unknown) => void;
   reject: (error: Error) => void;
   timeoutMs: number;
   timeoutId?: number;
   fallbackTimeoutId?: number;
   didTimeout: boolean;
+};
+type QueuedRequest = Pick<PendingRequest, 'resolve' | 'reject'> & {
+  request: EngineRequest;
+  options: RequestOptions;
 };
 type RuntimeClientOptions = {
   onStatus?: (status: RuntimeStatus) => void;
@@ -53,6 +59,7 @@ export class RuntimeClient {
   private startupTimer?: number;
   private interruptBuffer: Uint8Array | null = null;
   private pending: PendingRequest | null = null;
+  private queued: QueuedRequest | null = null;
   private currentStatus: RuntimeStatus | null = null;
   private onStatus: RuntimeClientOptions['onStatus'];
   private startupTimeoutMs: number;
@@ -65,7 +72,14 @@ export class RuntimeClient {
     return this.interruptBuffer ? 'shared-array-buffer' : 'worker-terminate';
   }
 
-  request(request: EngineRequest, options: { timeoutMs?: number } = {}): Promise<unknown> {
+  request(request: EngineRequest, options: RequestOptions = {}): Promise<unknown> {
+    // Something the learner started waits for the background analysis of an edit;
+    // the isolated runner refuses overlapping requests, so it cannot be sent yet.
+    if (this.pending?.op === 'analyze' && request.op !== 'analyze' && !this.queued) {
+      return new Promise<unknown>((resolve, reject) => {
+        this.queued = { request, options, resolve, reject };
+      });
+    }
     if (this.pending) return Promise.reject(new Error('The Python runtime is already busy.'));
     let worker: ExecutionTransport;
     try {
@@ -79,6 +93,7 @@ export class RuntimeClient {
     return new Promise<unknown>((resolve, reject) => {
       this.pending = {
         requestId,
+        op: request.op,
         resolve,
         reject,
         timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -197,6 +212,12 @@ export class RuntimeClient {
       });
       pending.reject(new TimeoutError(pending.timeoutMs));
     } else pending.resolve(message.data);
+    this.sendQueued();
+  }
+  private sendQueued() {
+    const queued = this.queued;
+    this.queued = null;
+    if (queued) this.request(queued.request, queued.options).then(queued.resolve, queued.reject);
   }
   private armTimeout() {
     const pending = this.pending;
@@ -247,10 +268,12 @@ export class RuntimeClient {
     });
   }
   private rejectPending(error: Error) {
-    const pending = this.pending;
+    const { pending, queued } = this;
     this.clearRequestTimers();
     this.pending = null;
+    this.queued = null;
     pending?.reject(error);
+    queued?.reject(error);
   }
   private clearRequestTimers() {
     window.clearTimeout(this.pending?.timeoutId);
